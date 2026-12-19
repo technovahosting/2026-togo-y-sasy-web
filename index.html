@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Togo y Sasy — versión 1</title>
+<meta name="description" content="Juego de rol y acción: dos cachorros kanichi huyen de Ian para salvar a Ale.">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="pantalla">
+  <canvas id="c" aria-label="Juego Togo y Sasy"></canvas>
+</div>
+<div id="tactil" aria-hidden="true">
+  <div class="cruz">
+    <button data-k="ArrowUp" class="arr">▲</button>
+    <button data-k="ArrowLeft" class="izq">◀</button>
+    <button data-k="ArrowRight" class="der">▶</button>
+    <button data-k="ArrowDown" class="aba">▼</button>
+  </div>
+  <div class="acciones">
+    <button data-k="KeyJ">Atacar</button>
+    <button data-k="KeyK">Poder</button>
+    <button data-k="KeyC">Cambiar</button>
+    <button data-k="KeyE">Acción</button>
+  </div>
+</div>
+<script src="sonido.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>

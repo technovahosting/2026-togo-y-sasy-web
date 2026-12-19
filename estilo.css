@@ -1,0 +1,14 @@
+html,body{margin:0;height:100%;background:#12101c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#pantalla{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;display:block}
+#tactil{display:none}
+@media (pointer:coarse){
+  #tactil{display:block}
+  #tactil button{position:fixed;width:56px;height:56px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff22;color:#fff;font:600 13px system-ui,sans-serif;touch-action:none}
+  .cruz button{width:52px;height:52px;font-size:20px}
+  .cruz .arr{left:62px;bottom:128px}.cruz .izq{left:8px;bottom:76px}.cruz .der{left:116px;bottom:76px}.cruz .aba{left:62px;bottom:24px}
+  .acciones button:nth-child(1){right:14px;bottom:84px;width:64px;height:64px}
+  .acciones button:nth-child(2){right:84px;bottom:130px}
+  .acciones button:nth-child(3){right:84px;bottom:46px}
+  .acciones button:nth-child(4){right:150px;bottom:92px}
+}
