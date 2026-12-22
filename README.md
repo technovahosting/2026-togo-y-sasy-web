@@ -1,11 +1,13 @@
-# Togo y Sasy — versión 1
+# Togo y Sasy — versión 2
 
 **Jugar:** https://technovahosting.github.io/2026-togo-y-sasy-web/
 
-Juego de acción y rol en 2D, visto desde arriba. **Togo** y **Sasy**, dos cachorros kanichi, huyen de **Ian** para salvar a su hermana **Ale**. Esta primera versión es el Mundo 1: Bosque de las Moras (unos 8 a 10 minutos).
+Juego de acción y rol en 2D, visto desde arriba. **Togo** y **Sasy**, dos cachorros kanichi, huyen de **Ian** para salvar a su hermana **Ale**. Mundo 1: Bosque de las Moras. Empieza con una cinemática, sigue con el jefe Topo, la llegada de Ale en su megarobot, el monólogo de Ian que destruye el planeta y una huida con cuenta atrás. Al usar su súper poder, los cachorros kanichi quedan «peluqueados» unos segundos.
 
 ![Pantalla de título](capturas/titulo.png)
 ![Mundo 1](capturas/mundo1.png)
+![Topo](capturas/topo.png)
+![Ale y su robot](capturas/ale.png)
 
 | Tecla | Qué hace |
 |---|---|
