@@ -1,4 +1,4 @@
-// Togo y Sasy — versión 2 (Mundo 1: Bosque de las Moras).
+// Togo y Sasy — versión 3 (Mundo 1: Bosque de las Moras · Mundo 2: Pico Tormenta, en montana.js).
 // Juego de acción y rol 2D visto desde arriba. Sin librerías: HTML5 canvas + JavaScript.
 // Arte y sonido originales (assets/sprites y sonido.js).
 (function () {
@@ -28,7 +28,9 @@
     "sasy_abajo", "sasy_arriba", "sasy_lado", "sasy_rapado_abajo", "sasy_rapado_arriba", "sasy_rapado_lado",
     "togo_roca", "ian", "topo", "robot", "ale_abajo", "ale_lado",
     "hueso", "monticulo", "palanca_off", "palanca_on", "placa_off", "placa_on", "puerta", "valla", "hueco", "roca_rompible",
-    "corazon", "corazon_vacio", "corazon_oro", "limo", "tile_pasto", "tile_agua", "tile_camino", "tile_arbol"];
+    "corazon", "corazon_vacio", "corazon_oro", "limo", "tile_pasto", "tile_agua", "tile_camino", "tile_arbol",
+    "laska_abajo", "laska_arriba", "laska_lado",
+    "togo_atras_a", "togo_atras_b", "sasy_atras_a", "sasy_atras_b", "laska_atras_a", "laska_atras_b"];
   const IMG = {};
   function cargar() {
     return Promise.all(NOMBRES.map(n => new Promise((ok, mal) => {
@@ -97,7 +99,7 @@
       tiempo2: 0, visto: false, vx: 0, vy: 0, dest: { x: 0, y: 0 } };
   }
   function nuevoJuego() {
-    construirMapa(); semilla = 12345;
+    construirMapa(); semilla = 12345; SONIDO.viento(0);
     const limosPos = [[12, 23], [15, 28], [30, 20], [34, 16], [37, 21], [44, 20], [49, 25], [50, 15]];
     const huesosPos = [[6, 22], [14, 22], [10, 28], [16, 26], [29, 26], [38, 22], [30, 14], [44, 26], [50, 16], [43, 14]];
     G = {
@@ -135,8 +137,9 @@
   });
   window.addEventListener("keyup", e => abajo.delete(e.code));
   window.addEventListener("blur", () => abajo.clear());
-  const mantiene = (...cs) => cs.some(c => abajo.has(c));
-  const pres = (...cs) => cs.some(c => pulsada.has(c));
+  const CAM = window.crearCamara();                 // control por cámara (camara.js): suma teclas virtuales a las del teclado
+  const mantiene = (...cs) => cs.some(c => abajo.has(c) || CAM.abajo.has(c));
+  const pres = (...cs) => cs.some(c => pulsada.has(c) || CAM.pulsada.has(c));
   // pantalla táctil
   document.querySelectorAll("#tactil button").forEach(b => {
     const k = b.dataset.k;
@@ -146,6 +149,7 @@
     b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
   });
   canvas.addEventListener("pointerdown", () => { SONIDO.iniciar(); pulsada.add("Enter"); });
+
 
   // ------------------------------------------------------------------ efectos auxiliares
   function toast(texto, x, y, color) { G.textos.push({ texto, x, y, t: 1.4, color: color || "#fff" }); }
@@ -607,10 +611,23 @@
     // barras de cine: suben y bajan suavemente
     G.barras += ((G.fase === "cine" && G.estado === "juego" ? 1 : 0) - G.barras) * Math.min(1, dt * 5);
     if (G.estado === "titulo") {
+      if (pres("Digit2", "Numpad2")) { iniciarMontana(); return; }       // atajo al Mundo 2
+      if (pres("Digit3", "Numpad3")) { G.estado = "camara"; G.t = 0; CAM.activar(); return; }   // Mundo 2 con cámara
       if (pres("Enter", "Space", "KeyJ", "KeyE")) iniciarIntro();
       return;
     }
-    if (G.estado === "fin") { if (pres("Enter", "Space")) { nuevoJuego(); } return; }
+    if (G.estado === "camara") {                                         // calibración: mostrar los dos objetos rojos
+      CAM.actualizar(dt);
+      if (pres("Escape", "KeyT")) { CAM.apagar(); nuevoJuego(); return; }
+      if (CAM.estado === "error") { if (pres("Enter", "Space")) { CAM.apagar(); iniciarMontana(); } return; }
+      if (CAM.listoSeg >= 1.4 || (CAM.estado === "buscando" && pres("Enter", "Space"))) iniciarMontana(true);
+      return;
+    }
+    if (G.estado === "fin") {
+      if (pres("KeyT")) { CAM.apagar(); nuevoJuego(); }                  // volver al título
+      else if (pres("Enter", "Space", "KeyR")) iniciarMontana(CAM.activa);         // Mundo 1 → Mundo 2; tras la montaña: revancha con Laska
+      return;
+    }
     if (G.estado === "muerte") { if (pres("Enter", "Space", "KeyJ")) respawn(); return; }
     if (pres("KeyM")) { SONIDO.alternar(); }
     if (G.fase === "cine" && G.cine && G.cine.id === "intro" && pres("Escape")) { terminarIntro(); return; }   // saltar la introducción
@@ -629,6 +646,7 @@
     if (pres("KeyP", "Escape")) G.pausa = !G.pausa;
     if (G.pausa) return;
     G.tiempo += dt;
+    if (G.fase === "montana") { CAM.actualizar(dt); MONT.actualizar(dt); return; }
     if (G.fase === "cine") { actualizarCine(dt); actualizarEfectos(dt); actualizarCamara(dt); return; }
     if (pres("KeyC", "Tab")) { G.activo = G.activo === "togo" ? "sasy" : "togo"; SONIDO.sfx("cambiar"); }
     const a = lider(), b = otro();
@@ -865,10 +883,10 @@
   }
   function dibujarDialogo() {
     const d = G.dialogo, linea = d.lineas[d.i];
-    const y0 = G.cine && G.cine.id === "ale" ? 24 : 108;   // en la escena de Ale la acción queda abajo: el cuadro sube
+    const y0 = (G.cine && G.cine.id === "ale") || (G.fase === "montana" && MONT.M && MONT.M.sub === "refugio") ? 24 : 108;   // en la escena de Ale la acción queda abajo: el cuadro sube
     ctx.fillStyle = "rgba(10,8,22,.94)"; ctx.fillRect(6, y0, 308, 68);
     ctx.strokeStyle = "#8fa5ff"; ctx.lineWidth = 1; ctx.strokeRect(6.5, y0 + 0.5, 307, 67);
-    const col = { Togo: "#ffcf8a", Sasy: "#ff9ec5", Ian: "#c9a6ff", Ale: "#7ee7ff", Topo: "#d9a05b" }[linea.q] || "#bcd";
+    const col = { Togo: "#ffcf8a", Sasy: "#ff9ec5", Ian: "#c9a6ff", Ale: "#7ee7ff", Topo: "#d9a05b", Laska: "#9fd8ff" }[linea.q] || "#bcd";
     if (linea.q) texto(linea.q, 14, y0 + 3, col, 11);
     const s = linea.t.slice(0, Math.floor(d.cn));
     const total = envolver(linea.t, 290, 10);
@@ -889,26 +907,72 @@
     if (Math.floor(G.t * 2) % 2) texto("Pulsa Enter o toca la pantalla", 160, 64, "#fff", 11, "center");
     texto("Mover: flechas/WASD · J: atacar · K: poder", 160, 131, "#fff", 9, "center");
     texto("C: cambiar · E: acción · F: olfato · Q: comer", 160, 142, "#fff", 9, "center");
-    texto("P: pausa · M: sonido", 160, 153, "#fff", 9, "center");
+    texto("P: pausa · M: sonido · 2: Mundo 2 (montaña)", 160, 153, "#fff", 9, "center");
+    texto("3: Mundo 2 con cámara (objetos rojos)", 160, 164, "#ffe9a8", 9, "center");
+  }
+  // pantalla previa del control por cámara
+  function dibujarCalibracion() {
+    const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, "#161c1a"); g.addColorStop(1, "#262c26"); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    texto("JUGAR CON LA CÁMARA", 160, 5, "#ffe9a8", 14, "center");
+    texto("Sostén un objeto ROJO en cada mano", 160, 22, "#fff", 10, "center");
+    CAM.dibujarVista(ctx, 8, 38, 144, 108);
+    const x0 = 164;
+    texto("Sube y baja las manos", x0, 40, "#9eff9e", 9); texto("como si corrieras: avanzas", x0, 50, "#cfe", 9);
+    texto("Inclínalas a un lado", x0, 66, "#9eff9e", 9); texto("para ir a un lado u otro", x0, 76, "#cfe", 9);
+    texto("Las dos manos arriba", x0, 92, "#9eff9e", 9); texto("= poder (tecla K)", x0, 102, "#cfe", 9);
+    texto("La imagen no sale de tu equipo", x0, 118, "#8aa", 8);
+    let msg, col = "#ffe9a8";
+    if (CAM.estado === "error") { msg = CAM.msg; col = "#ff9e9e"; }
+    else if (CAM.estado === "pidiendo") msg = "Permite el acceso a la cámara...";
+    else if (CAM.manos.length >= 2) { msg = "¡Listo! Empezando..."; col = "#7dff9a"; }
+    else if (CAM.manos.length === 1) msg = "Veo un objeto rojo, falta otro";
+    else msg = "No veo objetos rojos: acércalos a la cámara";
+    texto(msg, 160, 153, col, 9, "center");
+    const pie = CAM.estado === "error" ? "Enter: jugar con teclado · Esc: volver" : "Enter: empezar ya · Esc: volver";
+    texto(pie, 160, 166, "#9ab", 8, "center");
+  }
+  // vista pequeña de la cámara mientras corres
+  function dibujarCamaraJuego() {
+    CAM.dibujarVista(ctx, 140, 15, 40, 30);
+    ctx.fillStyle = "#000"; ctx.fillRect(140, 47, 40, 4); ctx.fillStyle = CAM.avanza > 0 ? "#7dff9a" : "#667"; ctx.fillRect(141, 48, Math.round(38 * CAM.ritmo), 2);
+    if (CAM.sinManos > 1 && !G.dialogo) texto("¡Muestra tus objetos rojos!", 160, 56, "#ffb3b3", 9, "center");
+  }
+  function dibujarFinMontana() {
+    const f = G.finMontana;
+    ctx.fillStyle = "#0f1224"; ctx.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 40; i++) { ctx.fillStyle = "rgba(255,255,255," + (0.2 + ((i * 37) % 7) / 12) + ")"; ctx.fillRect((i * 83) % VW, (i * 41) % 70, 1, 1); }
+    texto("¡Fin de la versión 3!", 160, 8, "#ffd36b", 18, "center");
+    texto(f.gano ? "¡Ganaron la carrera y la mejor cama junto al fuego!" : "Laska ganó esta vez... pero pasaron la noche a salvo.", 160, 32, f.gano ? "#9eff9e" : "#ffb0b0", 9, "center");
+    const seg = n => (n == null ? "—" : n.toFixed(1) + " s");
+    const dif = f.tJug != null && f.tLas != null ? Math.abs(f.tJug - f.tLas) : null;
+    const filas = [["Carrera", f.gano ? "Ganada" : "Perdida"], ["Tu tiempo a la cima", seg(f.tJug)], ["Tiempo de Laska", seg(f.tLas)],
+      [f.gano ? "Ventaja sobre Laska" : "Laska te sacó", seg(dif)], ["Golpes (rocas y ramas)", f.golpes], ["Caídas al precipicio", f.caidas || 0], ["Huesos recogidos", f.huesos + " de 14"]];
+    filas.forEach(([a, b], i) => { texto(a, 40, 46 + i * 11, "#fff", 10); texto(String(b), 280, 46 + i * 11, "#ffe9a8", 10, "right"); });
+    ctx.drawImage(IMG.togo_abajo, 100, 150, 24, 24); ctx.drawImage(IMG.laska_abajo, 148, 150, 24, 24); ctx.drawImage(IMG.sasy_abajo, 196, 150, 24, 24);
+    if (Math.floor(G.t * 2) % 2) texto("Enter: revancha con Laska", 160, 128, "#8fa5ff", 10, "center");
+    texto("T: volver al título", 160, 139, "#aab", 9, "center");
   }
   function dibujarFin() {
+    if (G.finMontana) { dibujarFinMontana(); return; }
     ctx.fillStyle = "#14101f"; ctx.fillRect(0, 0, VW, VH);
     texto("¡Fin de la versión 2!", 160, 8, "#ffd36b", 18, "center");
     texto("Ale los salvó y escaparon del planeta destruido por Ian.", 160, 32, "#cfe", 9, "center");
-    texto("Continuará en el Mundo 2... Ian y el topo siguen por ahí.", 160, 44, "#fff", 9, "center");
+    texto("Siguen los mundos: la montaña Pico Tormenta los espera.", 160, 44, "#fff", 9, "center");
     const m = Math.floor(G.tiempo / 60), s = Math.floor(G.tiempo % 60);
     const filas = [["Tiempo", m + " min " + s + " s"], ["Limos vencidos", G.stats.limos + " de " + G.limos.filter(l => l.id < 100).length], ["Huesos escondidos por Sasy", G.stats.escondidos],
       ["Provisiones que Togo se comió", G.stats.robadas], ["Corazones", G.maxCorazones], ["Veces que se rindieron", G.stats.muertes]];
     filas.forEach(([a, b], i) => { texto(a, 40, 64 + i * 13, "#fff", 10); texto(String(b), 280, 64 + i * 13, "#ffe9a8", 10, "right"); });
     ctx.drawImage(IMG.togo_abajo, 118, 150, 24, 24); ctx.drawImage(IMG.ale_abajo, 148, 150, 24, 24); ctx.drawImage(IMG.sasy_abajo, 178, 150, 24, 24);
-    if (Math.floor(G.t * 2) % 2) texto("Enter: volver a empezar", 160, 142, "#8fa5ff", 10, "center");
+    if (Math.floor(G.t * 2) % 2) texto("Enter: Mundo 2 (la montaña)", 160, 138, "#8fa5ff", 10, "center");
+    texto("T: volver al título", 160, 128, "#aab", 9, "center");
   }
   function dibujar() {
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, VW, VH);
     if (G.estado === "titulo") { dibujarTitulo(); return; }
     if (G.estado === "fin") { dibujarFin(); return; }
-    dibujarMundo(); dibujarEfectosPantalla();
-    if (G.fase !== "cine") dibujarHud();
+    if (G.estado === "camara") { dibujarCalibracion(); return; }
+    if (G.fase === "montana") { MONT.dibujar(); if (CAM.activa) dibujarCamaraJuego(); }
+    else { dibujarMundo(); dibujarEfectosPantalla(); if (G.fase !== "cine") dibujarHud(); }
     if (G.dialogo) dibujarDialogo();
     if (G.pausa) { ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(0, 0, VW, VH); texto("PAUSA", 160, 76, "#fff", 18, "center"); texto("P para seguir", 160, 100, "#cfe", 10, "center"); }
     if (G.estado === "muerte") {
@@ -931,15 +995,27 @@
   let ultimo = 0;
   function bucle(ts) {
     const dt = Math.min(0.05, (ts - ultimo) / 1000 || 0); ultimo = ts;
-    actualizar(dt); dibujar(); pulsada.clear();
+    actualizar(dt); dibujar(); pulsada.clear(); CAM.pulsada.clear();
     requestAnimationFrame(bucle);
+  }
+
+  // Mundo 2 (montana.js): se le pasa lo que necesita del juego
+  const MONT = window.crearMontana({
+    ctx, VW, VH, IMG, texto, SONIDO, pres, mantiene, decir, clamp, getG: () => G,
+    terminar(res) { SONIDO.viento(0); G.finMontana = res; G.estado = "fin"; G.t = 0; SONIDO.sfx("victoria"); },
+  });
+  function iniciarMontana(conCamara) {
+    nuevoJuego(); if (!conCamara) CAM.apagar();
+    G.estado = "juego"; G.fase = "montana"; G.t = 0;
+    MONT.iniciar();
   }
 
   nuevoJuego();
   window.JUEGO = {
+    iniciarMontana, get MONT() { return MONT; }, CAM,
     get G() { return G; }, mapa, TS, MW, MH, PLACA, ARENA, solido, actualizar, dibujar, nuevoJuego, celda, dist,
     teclas: { abajo, pulsada }, imagenes: IMG,
-    paso(n, dt) { for (let i = 0; i < n; i++) { actualizar(dt || 1 / 60); pulsada.clear(); } },
+    paso(n, dt) { for (let i = 0; i < n; i++) { actualizar(dt || 1 / 60); pulsada.clear(); CAM.pulsada.clear(); } },
   };
   cargar().then(() => {
     window.JUEGO.listo = true;

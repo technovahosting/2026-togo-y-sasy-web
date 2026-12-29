@@ -1,4 +1,4 @@
-# Togo y Sasy — versión 2
+# Togo y Sasy — versión 3
 
 **Jugar:** https://technovahosting.github.io/2026-togo-y-sasy-web/
 
@@ -8,6 +8,8 @@ Juego de acción y rol en 2D, visto desde arriba. **Togo** y **Sasy**, dos cacho
 ![Mundo 1](capturas/mundo1.png)
 ![Topo](capturas/topo.png)
 ![Ale y su robot](capturas/ale.png)
+
+**Mundo 2: Pico Tormenta.** En el título pulsa **2** para la montaña: una carrera contra Laska, la husky, por una senda angosta en plena tormenta. Mantén **↑** para correr, **←/→** para esquivar; el viento, las rocas, las ramas y los árboles caídos pueden tirarte por el precipicio. Al llegar a la cima, **E** para lanzarte en la canasta hasta el refugio. Pulsa **3** para jugar con la cámara: sostén un objeto rojo en cada mano y súbelos y bájalos como si corrieras (la imagen se procesa en tu navegador y no se envía a ningún sitio).
 
 | Tecla | Qué hace |
 |---|---|
